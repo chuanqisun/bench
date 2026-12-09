@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Provider LLM Speed &amp; Variance Report</title>
+  <style>
+    :root {
+      --fg: #000000;
+      --fg-muted: #444444;
+      --bg: #ffffff;
+      --border: #d8d8d8;
+      --border-strong: #000000;
+      --surface: #f7f7f7;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 24px 72px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    h1, h2, h3, h4 {
+      color: var(--fg);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      margin-top: 2.2em;
+      margin-bottom: 0.75em;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      margin-top: 0;
+      padding-bottom: 0.45em;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      padding-bottom: 0.3em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      margin-top: 1.6em;
+    }
+
+    p {
+      margin: 0 0 1em;
+    }
+
+    a {
+      color: var(--fg);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    code, pre {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    code {
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.08em 0.32em;
+    }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      overflow-x: auto;
+      line-height: 1.45;
+      font-size: 0.86rem;
+      margin: 0.75em 0 1.25em;
+    }
+
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    blockquote {
+      margin: 1.25em 0;
+      padding: 0.25em 0 0.25em 1.1em;
+      border-left: 2px solid var(--border-strong);
+    }
+
+    blockquote > p:last-child,
+    blockquote > pre:last-child {
+      margin-bottom: 0.25em;
+    }
+
+    ul, ol {
+      margin: 0 0 1em;
+      padding-left: 1.5em;
+    }
+
+    li {
+      margin: 0.35em 0;
+    }
+
+    li > p {
+      margin-bottom: 0.35em;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1em 0 1.5em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      font-weight: 600;
+      border-top: 1.5px solid var(--border-strong);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 8px 10px;
+      white-space: nowrap;
+      background: var(--bg);
+    }
+
+    tbody td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+
+    tbody tr:hover {
+      background: var(--surface);
+    }
+
+    .align-left { text-align: left; }
+    .align-center { text-align: center; }
+    .align-right { text-align: right; }
+
+    em {
+      color: var(--fg-muted);
+    }
+
+    @media print {
+      body { padding: 0; font-size: 11pt; }
+      main { max-width: none; }
+      a { text-decoration: none; }
+      table, pre, blockquote { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+<h1 id="multi-provider-llm-speed-variance-report">Multi-Provider LLM Speed &amp; Variance Report</h1>
+
+<p><strong>Providers:</strong> Cerebras · Baseten · Groq<br>
+<strong>Models:</strong> GPT-OSS 120B · Qwen 3.8 27B · DeepSeek V4.1 Flash 1017 (Fast &amp; Standard)<br>
+<strong>Test Date:</strong> 2026-12-09 | <strong>Script:</strong> <a href="./bench.mjs"><code>bench.mjs</code></a> | <strong>Raw Log:</strong> <a href="./log.txt"><code>log.txt</code></a></p>
+
+<hr>
+
+<h2 id="quick-decision-guide-pick-your-fastest-provider">Quick Decision Guide — Pick Your Fastest Provider</h2>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">If your priority is…</th><th class="align-left">Winner</th><th class="align-left">Median Speed</th><th class="align-left">Why</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Fastest overall &amp; long outputs (decode / E2E)</strong></td><td class="align-left"><strong>Cerebras</strong> (<code>gpt-oss-120b</code> / <code>qwen-3.8-27b</code>)</td><td class="align-left"><strong>1,879–1,962 tok/s</strong> decode · <strong>1,314–1,346 tok/s</strong> E2E</td><td class="align-left"><strong>2.1×–7.2× faster</strong> end-to-end than every other provider; finishes 1,000 tokens in <strong>~0.5–0.75 s</strong></td></tr>
+        <tr><td class="align-left"><strong>Lowest Time to First Answer (TTFA), short or 5k-token prompts</strong></td><td class="align-left"><strong>Baseten</strong> (<code>DeepSeek-V4.1-Flash-1017-Fast</code>)</td><td class="align-left"><strong>98 ms</strong> overall · <strong>179 ms</strong> at 5k input tok</td><td class="align-left">Fastest first token by far (<strong>~2× faster TTFA</strong> than Cerebras at 5k input, <strong>3.5–5× faster</strong> than Groq)</td></tr>
+        <tr><td class="align-left"><strong>Fastest GPT-OSS 120B</strong></td><td class="align-left"><strong>Cerebras</strong> (<code>gpt-oss-120b</code>)</td><td class="align-left"><strong>189 ms</strong> TTFA · <strong>1,879 tok/s</strong> decode</td><td class="align-left"><strong>4.0× faster</strong> than Groq (474 tok/s) and <strong>8.9× faster</strong> than Baseten (211 tok/s)</td></tr>
+        <tr><td class="align-left"><strong>Fastest Qwen 3.8 27B</strong></td><td class="align-left"><strong>Cerebras</strong> (<code>qwen-3.8-27b</code>)</td><td class="align-left"><strong>184 ms</strong> TTFA · <strong>1,962 tok/s</strong> decode</td><td class="align-left"><strong>4.5× faster</strong> than Groq (439 tok/s) and <strong>2.7× cheaper</strong> on output ($1.49 vs $4.00/1M)</td></tr>
+        <tr><td class="align-left"><strong>Cheapest GPT-OSS 120B + steady low TTFA</strong></td><td class="align-left"><strong>Baseten</strong> (<code>openai/gpt-oss-120b</code>)</td><td class="align-left"><strong>190 ms</strong> TTFA · <strong>211 tok/s</strong> decode</td><td class="align-left">Lowest price ($0.10 / $0.50 per 1M), tightest variance (11% decode CV), 178 ms TTFA even at 4.5k input</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+
+<h2 id="1-master-leaderboard-identical-12-trial-varied-suite-per-model">1. Master Leaderboard (Identical 12-Trial Varied Suite per Model)</h2>
+
+<p>All 7 models ran the <strong>same 4 prompt profiles × 3 interleaved repeats = 12 runs/model</strong> (<code>max_tokens: 1000</code>, uncached unique prefixes, reasoning turned off or set to minimum <code>low</code> for GPT-OSS 120B). Sorted by <strong>Median E2E Throughput</strong>:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-center">Rank</th><th class="align-left">Provider</th><th class="align-left">Model</th><th class="align-right">TTFA p50 (ms)</th><th class="align-right">TTFA p90 (ms)</th><th class="align-right">Decode p50 (tok/s)</th><th class="align-right">Decode CV</th><th class="align-right">E2E p50 (tok/s)</th><th class="align-center">Price (In / Out per 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-center"><strong>1</strong></td><td class="align-left"><strong>Cerebras</strong></td><td class="align-left"><code>gpt-oss-120b</code></td><td class="align-right">188.5</td><td class="align-right">363.6</td><td class="align-right"><strong>1,878.6</strong> <em>(2,059 srv)</em></td><td class="align-right">32.4%</td><td class="align-right"><strong>1,346.2</strong></td><td class="align-center">$0.35 / $0.75</td></tr>
+        <tr><td class="align-center"><strong>2</strong></td><td class="align-left"><strong>Cerebras</strong></td><td class="align-left"><code>qwen-3.8-27b</code></td><td class="align-right">184.3</td><td class="align-right">390.3</td><td class="align-right"><strong>1,961.7</strong> <em>(1,952 srv)</em></td><td class="align-right">27.9%</td><td class="align-right"><strong>1,314.4</strong></td><td class="align-center">$0.99 / $1.49</td></tr>
+        <tr><td class="align-center"><strong>3</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>DeepSeek-V4.1-Flash-1017-Fast</code></td><td class="align-right"><strong>98.0</strong></td><td class="align-right"><strong>182.7</strong></td><td class="align-right"><strong>691.0</strong></td><td class="align-right">44.4%</td><td class="align-right"><strong>636.9</strong></td><td class="align-center">$0.60 / $2.40</td></tr>
+        <tr><td class="align-center"><strong>4</strong></td><td class="align-left"><strong>Groq</strong></td><td class="align-left"><code>openai/gpt-oss-120b</code></td><td class="align-right">336.3</td><td class="align-right">630.3</td><td class="align-right"><strong>474.2</strong> <em>(474 srv)</em></td><td class="align-right">16.3%</td><td class="align-right"><strong>406.3</strong></td><td class="align-center">$0.33 / $0.71</td></tr>
+        <tr><td class="align-center"><strong>5</strong></td><td class="align-left"><strong>Groq</strong></td><td class="align-left"><code>qwen/qwen3.8-27b</code></td><td class="align-right">356.5</td><td class="align-right">879.1</td><td class="align-right"><strong>438.6</strong> <em>(438 srv)</em></td><td class="align-right">25.3%</td><td class="align-right"><strong>286.2</strong></td><td class="align-center">$0.80 / $4.00</td></tr>
+        <tr><td class="align-center"><strong>6</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>openai/gpt-oss-120b</code></td><td class="align-right">189.7</td><td class="align-right">328.9</td><td class="align-right"><strong>210.7</strong></td><td class="align-right"><strong>11.3%</strong></td><td class="align-right"><strong>206.2</strong></td><td class="align-center">$0.10 / $0.50</td></tr>
+        <tr><td class="align-center"><strong>7</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>DeepSeek-V4.1-Flash-1017</code></td><td class="align-right">433.4</td><td class="align-right">826.2</td><td class="align-right"><strong>197.1</strong></td><td class="align-right">23.2%</td><td class="align-right"><strong>186.3</strong></td><td class="align-center">$0.30 / $1.20</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<blockquote>
+<p><strong>Visual Throughput Scale (Median E2E tok/s, 1,000-token output):</strong></p>
+
+<pre><code>Cerebras · gpt-oss-120b           ████████████████████████████  1,346 tok/s
+Cerebras · qwen-3.8-27b           ███████████████████████████   1,314 tok/s
+Baseten  · DeepSeek-V4.1-Fast     █████████████                   637 tok/s
+Groq     · gpt-oss-120b           ████████                        406 tok/s
+Groq     · qwen3.8-27b            ██████                          286 tok/s
+Baseten  · gpt-oss-120b           ████                            206 tok/s
+Baseten  · DeepSeek-V4.1-Std      ████                            186 tok/s</code></pre>
+
+<p><strong>Visual Latency Scale (Median TTFA ms — shorter is better):</strong></p>
+
+<pre><code>Baseten  · DeepSeek-V4.1-Fast     █████                            98 ms
+Cerebras · qwen-3.8-27b           █████████                       184 ms
+Cerebras · gpt-oss-120b           █████████                       189 ms
+Baseten  · gpt-oss-120b           █████████                       190 ms  (TTFT: 110 ms)
+Groq     · gpt-oss-120b           █████████████████               336 ms  (TTFT: 291 ms)
+Groq     · qwen3.8-27b            ██████████████████              356 ms
+Baseten  · DeepSeek-V4.1-Std      ██████████████████████          433 ms</code></pre>
+</blockquote>
+
+<hr>
+
+<h2 id="2-head-to-head-comparisons-same-model-across-providers">2. Head-to-Head Comparisons (Same Model Across Providers)</h2>
+
+<h3 id="a-gpt-oss-120b-reasoning-effort-low-minimum-supported-by-architecture">A. GPT-OSS 120B (<code>reasoning_effort: &quot;low&quot;</code> — minimum supported by architecture)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider</th><th class="align-right">TTFT p50</th><th class="align-right">TTFA p50</th><th class="align-right">Avg Think Tok</th><th class="align-right">Decode p50 (Min–Max)</th><th class="align-right">E2E p50</th><th class="align-right">Speed vs Baseten</th><th class="align-center">Cost (In / Out / 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Cerebras</strong></td><td class="align-right">188.5 ms</td><td class="align-right"><strong>188.5 ms</strong></td><td class="align-right">15.1</td><td class="align-right"><strong>1,878.6</strong> (540–2,947)</td><td class="align-right"><strong>1,346.2</strong></td><td class="align-right"><strong>8.9×</strong> decode / <strong>6.5×</strong> E2E</td><td class="align-center">$0.35 / $0.75</td></tr>
+        <tr><td class="align-left"><strong>Groq</strong></td><td class="align-right">290.7 ms</td><td class="align-right">336.3 ms</td><td class="align-right">13.6</td><td class="align-right"><strong>474.2</strong> (277–480)</td><td class="align-right"><strong>406.3</strong></td><td class="align-right"><strong>2.3×</strong> decode / <strong>2.0×</strong> E2E</td><td class="align-center">$0.33 / $0.71</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-right"><strong>110.2 ms</strong></td><td class="align-right">189.7 ms</td><td class="align-right">20.3</td><td class="align-right"><strong>210.7</strong> (176–264)</td><td class="align-right"><strong>206.2</strong></td><td class="align-right">1.0×</td><td class="align-center"><strong>$0.10 / $0.50</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p><em>Note on GPT-OSS reasoning:</em> Harmony-format GPT-OSS 120B cannot disable reasoning completely (<code>reasoning_effort: &quot;none&quot;</code> returns HTTP 400 on Cerebras and Groq, and still emits reasoning on Baseten). At <code>&quot;low&quot;</code>, it emits ~14–20 thinking tokens before the first answer token—adding only <strong>~0–10 ms</strong> on Cerebras, <strong>~45 ms</strong> on Groq, and <strong>~80 ms</strong> on Baseten.</p>
+
+<h3 id="b-qwen-3-8-27b-reasoning-completely-off-0-thinking-tokens">B. Qwen 3.8 27B (Reasoning completely OFF — 0 thinking tokens)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider</th><th class="align-left">Reasoning Control</th><th class="align-right">TTFA p50 (p90)</th><th class="align-right">Decode p50 (Min–Max)</th><th class="align-right">E2E p50</th><th class="align-right">Speed vs Groq</th><th class="align-center">Cost (In / Out / 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Cerebras</strong></td><td class="align-left"><code>disable_reasoning: true</code></td><td class="align-right"><strong>184.3 ms</strong> (390.3)</td><td class="align-right"><strong>1,961.7</strong> (853–2,759)</td><td class="align-right"><strong>1,314.4</strong></td><td class="align-right"><strong>4.5×</strong> decode / <strong>4.6×</strong> E2E</td><td class="align-center">$0.99 / <strong>$1.49</strong></td></tr>
+        <tr><td class="align-left"><strong>Groq</strong></td><td class="align-left"><code>reasoning_effort: &quot;none&quot;</code></td><td class="align-right">356.5 ms (879.1)</td><td class="align-right"><strong>438.6</strong> (172–470)</td><td class="align-right"><strong>286.2</strong></td><td class="align-right">1.0×</td><td class="align-center"><strong>$0.80</strong> / $4.00</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3 id="c-deepseek-v4-1-flash-1017-baseten-only-reasoning-effort-none-0-thinking-tokens">C. DeepSeek V4.1 Flash 1017 (Baseten only, <code>reasoning_effort: &quot;none&quot;</code>, 0 thinking tokens)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Variant</th><th class="align-left">Varied Suite (n=12) TTFA / Decode / E2E p50</th><th class="align-left">Initial Baseline (n=5) TTFA / Decode / E2E p50</th><th class="align-center">Cost (In / Out / 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>DeepSeek-V4.1-Flash-1017-Fast</strong></td><td class="align-left"><strong>98.0 ms</strong> · <strong>691.0 tok/s</strong> · <strong>636.9 tok/s</strong></td><td class="align-left"><strong>81.6 ms</strong> · <strong>1,017.5 tok/s</strong> · <strong>940.4 tok/s</strong></td><td class="align-center">$0.60 / $2.40</td></tr>
+        <tr><td class="align-left"><strong>DeepSeek-V4.1-Flash-1017</strong></td><td class="align-left">433.4 ms · 197.1 tok/s · 186.3 tok/s</td><td class="align-left">463.2 ms · 189.4 tok/s · 174.6 tok/s</td><td class="align-center">$0.30 / $1.20</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+
+<h2 id="3-performance-by-workload-profile-median-ttfa-decode-tok-s">3. Performance by Workload Profile (Median TTFA &amp; Decode tok/s)</h2>
+
+<p>Each cell shows <strong>TTFA p50</strong> / <strong>Decode p50</strong> <em>(within-profile Decode CV)</em> across 3 uncached repeats:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider · Model</th><th class="align-left"><code>short_prose</code> (~50–120 in)</th><th class="align-left"><code>short_code</code> (~55–125 in)</th><th class="align-left"><code>short_json</code> (~60–130 in)</th><th class="align-left"><code>long_context</code> (~4.5k–5.6k in)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Cerebras · <code>gpt-oss-120b</code></strong></td><td class="align-left">179 ms / <strong>1,690 tok/s</strong> <em>(3%)</em></td><td class="align-left">134 ms / <strong>2,246 tok/s</strong> <em>(26%)</em></td><td class="align-left">167 ms / <strong>2,558 tok/s</strong> <em>(20%)</em></td><td class="align-left">374 ms / <strong>1,847 tok/s</strong> <em>(54%)</em></td></tr>
+        <tr><td class="align-left"><strong>Cerebras · <code>qwen-3.8-27b</code></strong></td><td class="align-left">186 ms / <strong>1,528 tok/s</strong> <em>(11%)</em></td><td class="align-left">110 ms / <strong>2,168 tok/s</strong> <em>(8%)</em></td><td class="align-left">151 ms / <strong>2,710 tok/s</strong> <em>(6%)</em></td><td class="align-left">338 ms / <strong>1,949 tok/s</strong> <em>(40%)</em></td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>DeepSeek-V4.1-Fast</code></strong></td><td class="align-left"><strong>148 ms</strong> / 673 tok/s <em>(19%)</em></td><td class="align-left"><strong>78 ms</strong> / 1,414 tok/s <em>(40%)</em></td><td class="align-left"><strong>89 ms</strong> / 485 tok/s <em>(19%)</em></td><td class="align-left">179 ms / 1,044 tok/s <em>(9%)</em></td></tr>
+        <tr><td class="align-left"><strong>Groq · <code>gpt-oss-120b</code></strong></td><td class="align-left">327 ms / 473 tok/s <em>(2%)</em></td><td class="align-left">267 ms / 475 tok/s <em>(28%)</em></td><td class="align-left">339 ms / 442 tok/s <em>(22%)</em></td><td class="align-left">632 ms / 476 tok/s <em>(0.4%)</em></td></tr>
+        <tr><td class="align-left"><strong>Groq · <code>qwen3.8-27b</code></strong></td><td class="align-left">344 ms / 296 tok/s <em>(7%)</em></td><td class="align-left">266 ms / 452 tok/s <em>(2%)</em></td><td class="align-left">369 ms / 425 tok/s <em>(45%)</em></td><td class="align-left">889 ms / 453 tok/s <em>(14%)</em></td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>gpt-oss-120b</code></strong></td><td class="align-left">195 ms / 231 tok/s <em>(18%)</em></td><td class="align-left">272 ms / 208 tok/s <em>(3%)</em></td><td class="align-left">181 ms / 216 tok/s <em>(7%)</em></td><td class="align-left"><strong>178 ms</strong> / 209 tok/s <em>(15%)</em></td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>DeepSeek-V4.1-Std</code></strong></td><td class="align-left">366 ms / 143 tok/s <em>(5%)</em></td><td class="align-left">401 ms / 228 tok/s <em>(16%)</em></td><td class="align-left">562 ms / 250 tok/s <em>(7%)</em></td><td class="align-left">465 ms / 187 tok/s <em>(1%)</em></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+
+<h2 id="4-variance-reliability-gotchas">4. Variance, Reliability &amp; Gotchas</h2>
+
+<ol>
+  <li>
+    <p><strong>Cerebras — Blistering speed, moderate client-side variance:</strong></p>
+    <ul>
+  <li>Throughput scales sharply with output predictability: <code>short_prose</code> (~1,528–1,690 tok/s) → <code>short_code</code> (~2,168–2,246 tok/s) → <code>short_json</code> (<strong>2,558–2,710 tok/s</strong>, peaking at <strong>2,947 tok/s</strong>).</li>
+  <li><strong>Network/streaming pauses vs server speed:</strong> On <code>long_context</code>, both Cerebras models had 1 trial each with a client-visible mid-stream pause (<code>gpt-oss-120b</code> 540 tok/s client vs 1,700+ server; <code>qwen-3.8-27b</code> 853 tok/s client vs 1,700 tok/s server). Server-side decode CV was much tighter (<strong>21–23%</strong>).</li>
+  <li><strong>Zero rate-limit errors</strong> (1,000 RPM / 500k TPM on <code>gpt-oss-120b</code>; 450 RPM / 150k TPM on <code>qwen-3.8-27b</code>).</li>
+</ul>
+  </li>
+  <li>
+    <p><strong>Baseten — Best TTFA &amp; prefill scaling, mixed decode consistency:</strong></p>
+    <ul>
+  <li><strong>Prefill star:</strong> At <strong>4.5k–5k uncached input tokens</strong>, both <code>DeepSeek-V4.1-Fast</code> (<strong>179 ms</strong>, 4% CV) and <code>gpt-oss-120b</code> (<strong>178 ms</strong>, 4% CV) beat Cerebras (~338–374 ms) by <strong>~2×</strong> and Groq (~632–889 ms) by <strong>3.5–5×</strong>.</li>
+  <li><strong>DeepSeek-V4.1-Fast variance (44.4% decode CV):</strong> Hits <strong>1,044–1,560 tok/s</strong> on code and long-context analysis, but drops to <strong>431–617 tok/s</strong> on raw <code>short_json</code> (despite 68% speculative acceptance) and shows occasional single-request load/fallback dips (334 tok/s and 662 tok/s).</li>
+  <li><strong>Baseten <code>gpt-oss-120b</code> &amp; <code>DeepSeek-Std</code></strong> have the lowest within-profile decode variance (<strong>1–18% CV</strong>) and <strong>zero 429 errors</strong>, though <code>DeepSeek-Std</code> has noisy TTFA (52% CV, 242–1,109 ms).</li>
+</ul>
+  </li>
+  <li>
+    <p><strong>Groq — Rock-solid server decode on GPT-OSS, noisy TTFA &amp; strict free-tier TPM:</strong></p>
+    <ul>
+  <li><code>groq:gpt-oss-120b</code> had extraordinary server-side decode consistency (<strong>474.4 tok/s median, 0.66% CV</strong> across all 12 varied trials!), though TTFA was higher (<strong>336 ms</strong> overall, <strong>632 ms</strong> at 4.5k input).</li>
+  <li><code>groq:qwen3.8-27b</code> showed high TTFA variance (<strong>84% CV</strong>, 154–1,641 ms) and slower prose decode (296 tok/s vs 452 tok/s on code), plus one early short-stop completion (<code>123</code> tokens on trial 2).</li>
+  <li><strong>Rate limits hit:</strong> The Groq API key is on an <strong>8,000 TPM/model</strong> tier, which triggered <strong>8 HTTP 429 cooldowns</strong> on <code>qwen/qwen3.8-27b</code> (all auto-retried cleanly). Upgrading to Groq's Developer tier raises limits to 250k+ TPM.</li>
+</ul>
+  </li>
+</ol>
+
+<hr>
+
+<h2 id="5-accumulated-spending-log-txt-row-1">5. Accumulated Spending (<code>log.txt</code> Row 1)</h2>
+
+<p>All 109 requests (probes, 10 baseline DeepSeek runs, 84 varied-suite runs, and 8 Groq 429 retries) are logged append-only in <a href="./log.txt"><code>log.txt</code></a>:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider</th><th class="align-left">Model</th><th class="align-right">Successful / Total Reqs</th><th class="align-right">Estimated Spend (USD)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast</code></td><td class="align-right">18 / 18</td><td class="align-right">$0.050206</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>deepseek-ai/DeepSeek-V4.1-Flash-1017</code></td><td class="align-right">18 / 18</td><td class="align-right">$0.025156</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>openai/gpt-oss-120b</code></td><td class="align-right">13 / 13</td><td class="align-right">$0.007497</td></tr>
+        <tr><td class="align-left"><strong>Cerebras</strong></td><td class="align-left"><code>gpt-oss-120b</code></td><td class="align-right">13 / 13</td><td class="align-right">$0.014166</td></tr>
+        <tr><td class="align-left"><strong>Cerebras</strong></td><td class="align-left"><code>qwen-3.8-27b</code></td><td class="align-right">13 / 13</td><td class="align-right">$0.033638</td></tr>
+        <tr><td class="align-left"><strong>Groq</strong></td><td class="align-left"><code>openai/gpt-oss-120b</code></td><td class="align-right">13 / 13</td><td class="align-right">$0.013419</td></tr>
+        <tr><td class="align-left"><strong>Groq</strong></td><td class="align-left"><code>qwen/qwen3.8-27b</code></td><td class="align-right">13 / 21 <em>(8 × 429)</em></td><td class="align-right">$0.055222</td></tr>
+        <tr><td class="align-left"><strong>Total</strong></td><td class="align-left"><strong>All 3 Providers / 7 Models</strong></td><td class="align-right"><strong>101 / 109</strong></td><td class="align-right"><strong>$0.199303</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p><em>(Groq and Cerebras costs are estimated using published pay-as-you-go rates; Baseten costs use live <code>/v1/models</code> pricing.)</em></p>
+  </main>
+</body>
+</html>
