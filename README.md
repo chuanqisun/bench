@@ -1,11 +1,11 @@
 ## Fast LLM Bench
 
-Which provider has the lowest latency and highest throughput for no/low-reasoning LLMs?
+Which LLM has the lowest latency and highest throughput when reasoning is off?
 
 [Results](./fast-llm-bench/result.md)
 
 ## Fast Decision Bench
 
-Which provider has the fastest decision models?
+Which decision model makes the fastest decision?
 
 [Results](./fast-decision-bench/result.md)
