@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Multi-provider LLM latency & throughput variance benchmark for:
- *   - Baseten:  deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast, deepseek-ai/DeepSeek-V4.1-Flash-1017, openai/gpt-oss-120b
- *   - Cerebras: gpt-oss-120b, qwen-3.8-27b
+ *   - Baseten:  deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast, deepseek-ai/DeepSeek-V4.1-Flash-1017, deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast, openai/gpt-oss-120b
+ *   - Cerebras: gpt-oss-120b, qwen-3.8-27b, inkling-2-small
  *   - Groq:     openai/gpt-oss-120b, qwen/qwen3.8-27b
  *
  * Measures:
@@ -173,6 +173,38 @@ const ALL_TARGETS = [
     reasoningMode: "off (reasoning_effort=none)",
     pricing: { prompt: 0.0000008, completion: 0.000004, input_cache_read: 0.0000004 },
   },
+  {
+    id: "cerebras:inkling-2-small",
+    group: "dec16",
+    provider: "cerebras",
+    model: "inkling-2-small",
+    maxTokensField: "max_completion_tokens",
+    extraBody: {
+      reasoning_effort: "none",
+      stream_options: { include_usage: true },
+      temperature: 1,
+      top_p: 1,
+    },
+    reasoningMode: "off (reasoning_effort=none)",
+    pricing: { prompt: 0.00000019, completion: 0.0000015, input_cache_read: 0.00000019 },
+  },
+  {
+    id: "baseten:deepseek-1214-fast",
+    group: "dec16",
+    provider: "baseten",
+    model: "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast",
+    maxTokensField: "max_tokens",
+    extraBody: {
+      reasoning_effort: "none",
+      stream_options: { include_usage: true, continuous_usage_stats: true },
+      top_p: 1,
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+    },
+    reasoningMode: "off (reasoning_effort=none)",
+    pricing: { prompt: 0.0000005, completion: 0.000002, input_cache_read: 0.00000001 },
+  },
 ];
 
 function buildLongContextPrompt(variantIdx) {
@@ -304,6 +336,7 @@ function selectTargets(selector) {
   return ALL_TARGETS.filter(
     (t) =>
       parts.includes(t.provider.toLowerCase()) ||
+      parts.includes(t.group.toLowerCase()) ||
       parts.includes(t.id.toLowerCase()) ||
       parts.includes(t.model.toLowerCase())
   );
