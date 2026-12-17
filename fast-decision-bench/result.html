@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Provider Decision &amp; Extraction Model Latency Report</title>
+  <style>
+    :root {
+      --fg: #000000;
+      --fg-muted: #444444;
+      --bg: #ffffff;
+      --border: #d8d8d8;
+      --border-strong: #000000;
+      --surface: #f7f7f7;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 24px 72px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    h1, h2, h3, h4 {
+      color: var(--fg);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      margin-top: 2.2em;
+      margin-bottom: 0.75em;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      margin-top: 0;
+      padding-bottom: 0.45em;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      padding-bottom: 0.3em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      margin-top: 1.6em;
+    }
+
+    p {
+      margin: 0 0 1em;
+    }
+
+    a {
+      color: var(--fg);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    code, pre {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    code {
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.08em 0.32em;
+    }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      overflow-x: auto;
+      line-height: 1.45;
+      font-size: 0.86rem;
+      margin: 0.75em 0 1.25em;
+    }
+
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    blockquote {
+      margin: 1.25em 0;
+      padding: 0.25em 0 0.25em 1.1em;
+      border-left: 2px solid var(--border-strong);
+    }
+
+    blockquote > p:last-child,
+    blockquote > pre:last-child {
+      margin-bottom: 0.25em;
+    }
+
+    ul, ol {
+      margin: 0 0 1em;
+      padding-left: 1.5em;
+    }
+
+    li {
+      margin: 0.35em 0;
+    }
+
+    li > p {
+      margin-bottom: 0.35em;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1em 0 1.5em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      font-weight: 600;
+      border-top: 1.5px solid var(--border-strong);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 8px 10px;
+      white-space: nowrap;
+      background: var(--bg);
+    }
+
+    tbody td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+
+    tbody tr:hover {
+      background: var(--surface);
+    }
+
+    .align-left { text-align: left; }
+    .align-center { text-align: center; }
+    .align-right { text-align: right; }
+
+    em {
+      color: var(--fg-muted);
+    }
+
+    @media print {
+      body { padding: 0; font-size: 11pt; }
+      main { max-width: none; }
+      a { text-decoration: none; }
+      table, pre, blockquote { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+<h1 id="multi-provider-decision-extraction-model-latency-report">Multi-Provider Decision &amp; Extraction Model Latency Report</h1>
+
+<p><strong>Providers:</strong> Jev (TypeSafe) · Baseten · Cloudflare Workers AI · Google Gemini<br>
+<strong>Decision Models (9):</strong> <code>jev-1.16</code> (<code>jev-1.16.0</code>) · <code>joey-1</code> · <code>elephant-1</code> · <code>groundhog-1</code> · <code>mammoth-1</code> · <code>bison-1</code> · <code>clef-2</code> · <code>clef-flash</code> · <code>gemini-decision-2</code><br>
+<strong>Extraction Models (2):</strong> <code>clairic</code> · <code>clairic-flash</code> <em>(Cloudflare Workers AI)</em><br>
+<strong>Test Date:</strong> 2026-12-17 | <strong>Script:</strong> <a href="./bench.mjs"><code>bench.mjs</code></a> | <strong>Raw Log:</strong> <a href="./log.txt"><code>log.txt</code></a></p>
+
+<hr>
+
+<h2 id="quick-decision-guide-pick-your-fastest-endpoint">Quick Decision Guide — Pick Your Fastest Endpoint</h2>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">If your priority is…</th><th class="align-left">Winner</th><th class="align-left">Median Latency (Tiny / Medium)</th><th class="align-left">Why</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Fastest decision model overall (tiny &amp; medium)</strong></td><td class="align-left"><strong>Jev</strong> (<code>jev-1.16.0</code>)</td><td class="align-left"><strong>90.6 ms</strong> / <strong>87.3 ms</strong> <em>(p90 102 ms med)</em></td><td class="align-left">Fastest on both tiny and ~3k-token medium context with effectively <strong>zero context-scaling penalty</strong> (<strong>1.5×–3.3× faster</strong> than other decision models on medium context) and low price (<strong>$0.042/1M</strong>)</td></tr>
+        <tr><td class="align-left"><strong>Fastest &amp; most consistent on Baseten</strong></td><td class="align-left"><strong>Baseten</strong> (<code>groundhog-1</code>, 26B-A4B MoE)</td><td class="align-left"><strong>93.4 ms</strong> / <strong>127.8 ms</strong> <em>(CV 6.4% med)</em></td><td class="align-left">Tightest medium-context variance across all 11 models (<strong>122.5–143.4 ms</strong> min–max), beating even 2B <code>joey-1</code> on both tiny and medium thanks to sparse 4B-active MoE prefill (<strong>14 ms / 39.5 ms</strong> GPU container time)</td></tr>
+        <tr><td class="align-left"><strong>Lowest cost + tightest tiny-context jitter</strong></td><td class="align-left"><strong>Baseten</strong> (<code>joey-1</code>, 2B)</td><td class="align-left"><strong>95.4 ms</strong> / <strong>135.8 ms</strong> <em>(CV 3.7% tiny)</em></td><td class="align-left">Cheapest model tested (<strong>$0.010/1M</strong>), ultra-tight tiny latency (<strong>92.4–102.8 ms</strong>), <strong>17.5 ms / 32.0 ms</strong> GPU container time</td></tr>
+        <tr><td class="align-left"><strong>Fastest 30B-class / long-context Baseten model</strong></td><td class="align-left"><strong>Baseten</strong> (<code>bison-1</code>, Gemma 4 31B)</td><td class="align-left"><strong>114.0 ms</strong> / <strong>175.5 ms</strong></td><td class="align-left">Faster than smaller 27B <code>mammoth-1</code> (<strong>139.6 / 192.7 ms</strong>) with <strong>8.2× larger context window</strong> (<strong>135k</strong> vs 16k) at the same <strong>$0.100/1M</strong> price</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare Workers AI (decision)</strong></td><td class="align-left"><strong>Cloudflare</strong> (<code>clef-2</code>)</td><td class="align-left"><strong>228.7 ms</strong> / <strong>224.7 ms</strong></td><td class="align-left">Flat context scaling (<strong>-4.0 ms</strong> from tiny to ~3k tokens), beating <code>clef-flash</code> (264.9 ms) and <code>gemini-decision-2</code> (284.2 ms) on medium context; pick <code>clef-flash</code> (<strong>$0.038/1M</strong>) for <strong>6.3× lower cost</strong></td></tr>
+        <tr><td class="align-left"><strong>Widest multimodal / 262k context</strong></td><td class="align-left"><strong>Gemini</strong> (<code>gemini-decision-2</code>)</td><td class="align-left"><strong>190.4 ms</strong> / <strong>284.2 ms</strong></td><td class="align-left">Faster than Cloudflare Clef on tiny context (<strong>190.4 ms</strong>, 17.8% CV) with native text/image/audio/video/PDF support up to 262k tokens (<strong>$0.100/1M</strong>), though medium context showed higher tail jitter (p90 562 ms)</td></tr>
+        <tr><td class="align-left"><strong>Typed field extraction (Clairic)</strong></td><td class="align-left"><strong>Cloudflare</strong> (<code>clairic-flash</code>, 9B)</td><td class="align-left"><strong>318.0 ms</strong> / <strong>470.2 ms</strong> <em>(CV 18%)</em></td><td class="align-left"><strong>1.9×–2.2× faster</strong> and <strong>2.4× cheaper</strong> per input token than full 27B <code>clairic</code> (<strong>603.2 / 1,046.5 ms</strong>), with steady ~18% CV and no multi-second outliers</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+
+<h2 id="1-master-latency-leaderboard-12-warm-uncached-trials-per-model">1. Master Latency Leaderboard (12 Warm Uncached Trials per Model)</h2>
+
+<p>All 11 models ran <strong>1 warmup probe + 2 context profiles × 6 interleaved uncached repeats = 12 measured trials/model</strong> over persistent HTTP/1.1 keep-alive connections (<code>132/132</code> measured trials on reused TLS sockets; <code>0</code> HTTP errors; <code>0</code> rate-limit retries). Every trial carried a unique opening prefix (<code>[Ref &lt;n&gt;-&lt;nonce&gt;]</code>) to prevent prefix caching.</p>
+
+<ul>
+  <li><strong>Decision models (9)</strong> evaluated the <strong>exact same 3-question schema</strong> (<code>noul</code> yes/no + 4-option <code>choice</code> + 4-level <code>score</code>) over the same tiny (~55–80 state tokens; ~370–565 total input tokens) and medium (~2.5k–2.7k state tokens; ~2,950–3,150 total input tokens) inputs.</li>
+  <li><strong>Extraction models (2)</strong> (<code>clairic</code>, <code>clairic-flash</code>) ran over the <strong>exact same tiny and medium state texts</strong> with a matched 3-field typed schema (<code>text</code>, <code>date</code>, <code>number</code>).</li>
+</ul>
+
+<h3 id="a-decision-models-sorted-by-medium-context-median-latency">A. Decision Models (Sorted by Medium-Context Median Latency)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-center">Rank</th><th class="align-left">Provider</th><th class="align-left">Model</th><th class="align-left">Arch / Context</th><th class="align-right">Tiny p50 (ms)</th><th class="align-right">Tiny p90 (ms)</th><th class="align-right">Medium p50 (ms)</th><th class="align-right">Medium p90 (ms)</th><th class="align-right">Δ Tiny→Med</th><th class="align-right">Overall p50 (ms)</th><th class="align-center">Price (In / 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-center"><strong>1</strong></td><td class="align-left"><strong>Jev</strong></td><td class="align-left"><code>jev-1.16</code> <em>(<code>jev-1.16.0</code>)</em></td><td class="align-left">Proprietary · 64k <em>(262k)</em></td><td class="align-right"><strong>90.6</strong></td><td class="align-right">137.8</td><td class="align-right"><strong>87.3</strong></td><td class="align-right"><strong>102.2</strong></td><td class="align-right"><strong>-3.3 ms</strong></td><td class="align-right"><strong>87.3</strong></td><td class="align-center">$0.042</td></tr>
+        <tr><td class="align-center"><strong>2</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>groundhog-1</code></td><td class="align-left">Gemma 4 26B-A4B · 16k</td><td class="align-right">93.4</td><td class="align-right">109.4</td><td class="align-right"><strong>127.8</strong></td><td class="align-right">139.9</td><td class="align-right">+34.4 ms</td><td class="align-right">120.5</td><td class="align-center">$0.035</td></tr>
+        <tr><td class="align-center"><strong>3</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>joey-1</code></td><td class="align-left">Qwen3.5 2B · 16k</td><td class="align-right">95.4</td><td class="align-right"><strong>99.8</strong></td><td class="align-right"><strong>135.8</strong></td><td class="align-right">209.0</td><td class="align-right">+40.4 ms</td><td class="align-right">104.1</td><td class="align-center"><strong>$0.010</strong></td></tr>
+        <tr><td class="align-center"><strong>4</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>elephant-1</code></td><td class="align-left">Qwen3.5 9B · 16k</td><td class="align-right">103.5</td><td class="align-right">164.2</td><td class="align-right"><strong>147.2</strong></td><td class="align-right">183.9</td><td class="align-right">+43.7 ms</td><td class="align-right">140.4</td><td class="align-center">$0.035</td></tr>
+        <tr><td class="align-center"><strong>5</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>bison-1</code></td><td class="align-left">Gemma 4 31B · 135k</td><td class="align-right">114.0</td><td class="align-right">212.3</td><td class="align-right"><strong>175.5</strong></td><td class="align-right">238.2</td><td class="align-right">+61.5 ms</td><td class="align-right">158.1</td><td class="align-center">$0.100</td></tr>
+        <tr><td class="align-center"><strong>6</strong></td><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>mammoth-1</code></td><td class="align-left">Qwen3.5 27B · 16k</td><td class="align-right">139.6</td><td class="align-right">228.4</td><td class="align-right"><strong>192.7</strong></td><td class="align-right">253.0</td><td class="align-right">+53.2 ms</td><td class="align-right">189.9</td><td class="align-center">$0.100</td></tr>
+        <tr><td class="align-center"><strong>7</strong></td><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clef-2</code></td><td class="align-left">Qwen4 MoE · 64k</td><td class="align-right">228.7</td><td class="align-right">284.6</td><td class="align-right"><strong>224.7</strong></td><td class="align-right">320.9</td><td class="align-right"><strong>-4.0 ms</strong></td><td class="align-right">224.7</td><td class="align-center">$0.240</td></tr>
+        <tr><td class="align-center"><strong>8</strong></td><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clef-flash</code></td><td class="align-left">9B · 64k</td><td class="align-right">225.4</td><td class="align-right">355.0</td><td class="align-right"><strong>264.9</strong></td><td class="align-right">437.2</td><td class="align-right">+39.6 ms</td><td class="align-right">262.5</td><td class="align-center">$0.038</td></tr>
+        <tr><td class="align-center"><strong>9</strong></td><td class="align-left"><strong>Gemini</strong></td><td class="align-left"><code>gemini-decision-2</code></td><td class="align-left">Proprietary · 262k</td><td class="align-right">190.4</td><td class="align-right">216.9</td><td class="align-right"><strong>284.2</strong></td><td class="align-right">562.2</td><td class="align-right">+93.8 ms</td><td class="align-right">203.0</td><td class="align-center">$0.100</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3 id="b-extraction-models-cloudflare-clairic-same-tiny-medium-texts-3-typed-fields">B. Extraction Models — Cloudflare Clairic (Same Tiny &amp; Medium Texts, 3 Typed Fields)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-center">Rank</th><th class="align-left">Provider</th><th class="align-left">Model</th><th class="align-left">Arch / Context</th><th class="align-center">Passes</th><th class="align-right">Tiny p50 (ms)</th><th class="align-right">Tiny p90 (ms)</th><th class="align-right">Medium p50 (ms)</th><th class="align-right">Medium p90 (ms)</th><th class="align-right">Δ Tiny→Med</th><th class="align-center">Price (In / 1M)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-center"><strong>1</strong></td><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clairic-flash</code></td><td class="align-left">9B Extraction · 64k</td><td class="align-center">13</td><td class="align-right"><strong>318.0</strong></td><td class="align-right"><strong>426.7</strong></td><td class="align-right"><strong>470.2</strong></td><td class="align-right"><strong>597.2</strong></td><td class="align-right">+152.2 ms</td><td class="align-center">$0.100</td></tr>
+        <tr><td class="align-center"><strong>2</strong></td><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clairic</code> <em>(<code>clairic-27b</code>)</em></td><td class="align-left">27B Extraction · 64k</td><td class="align-center">13</td><td class="align-right">603.2</td><td class="align-right">728.0</td><td class="align-right">1,046.5</td><td class="align-right">4,345.5</td><td class="align-right">+443.3 ms</td><td class="align-center">$0.240</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<blockquote>
+<p><strong>Visual Latency Scale — Decision Models, Tiny Context (p50 ms — shorter is better, 1 block ≈ 10 ms):</strong></p>
+
+<pre><code>Jev        · jev-1.16           █████████                         90.6 ms
+Baseten    · groundhog-1        █████████                         93.4 ms  (srv 65.5 / ctr 14.0 ms)
+Baseten    · joey-1             ██████████                        95.4 ms  (srv 68.0 / ctr 17.5 ms)
+Baseten    · elephant-1         ██████████                       103.5 ms  (srv 69.5 / ctr 21.5 ms)
+Baseten    · bison-1            ███████████                      114.0 ms  (srv 81.5 / ctr 28.5 ms)
+Baseten    · mammoth-1          ██████████████                   139.6 ms  (srv 84.5 / ctr 23.0 ms)
+Gemini     · gemini-decision-2  ███████████████████              190.4 ms
+Cloudflare · clef-flash         ███████████████████████          225.4 ms
+Cloudflare · clef-2             ███████████████████████          228.7 ms</code></pre>
+
+<p><strong>Visual Latency Scale — Decision Models, Medium Context (~3k in tok, p50 ms — shorter is better, 1 block ≈ 10 ms):</strong></p>
+
+<pre><code>Jev        · jev-1.16           █████████                         87.3 ms
+Baseten    · groundhog-1        █████████████                    127.8 ms  (srv 93.0 / ctr 39.5 ms)
+Baseten    · joey-1             ██████████████                   135.8 ms  (srv 84.0 / ctr 32.0 ms)
+Baseten    · elephant-1         ███████████████                  147.2 ms  (srv 114.5 / ctr 65.0 ms)
+Baseten    · bison-1            ██████████████████               175.5 ms  (srv 134.0 / ctr 79.0 ms)
+Baseten    · mammoth-1          ███████████████████              192.7 ms  (srv 155.5 / ctr 96.5 ms)
+Cloudflare · clef-2             ██████████████████████           224.7 ms
+Cloudflare · clef-flash         ██████████████████████████       264.9 ms
+Gemini     · gemini-decision-2  ████████████████████████████     284.2 ms</code></pre>
+
+<p><strong>Visual Latency Scale — Extraction Models (Clairic, 13 internal passes, 1 block ≈ 35 ms):</strong></p>
+
+<pre><code>Cloudflare · clairic-flash (tiny)    █████████                   318.0 ms
+Cloudflare · clairic-flash (medium)  █████████████               470.2 ms
+Cloudflare · clairic       (tiny)    █████████████████           603.2 ms
+Cloudflare · clairic       (medium)  ██████████████████████████████ 1,046.5 ms</code></pre>
+</blockquote>
+
+<hr>
+
+<h2 id="2-detailed-profile-breakdown-tiny-vs-medium-context">2. Detailed Profile Breakdown — Tiny vs. Medium Context</h2>
+
+<h3 id="a-tiny-context-n-6-unique-uncached-cases-per-model">A. Tiny Context (<code>n = 6</code> unique uncached cases per model)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider · Model</th><th class="align-right">Avg In Tok</th><th class="align-right">Min (ms)</th><th class="align-right">p50 (ms)</th><th class="align-center">Mean ± SD (ms)</th><th class="align-right">p90 (ms)</th><th class="align-right">Max (ms)</th><th class="align-right">CV</th><th class="align-right">IQR (ms)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Jev · <code>jev-1.16</code></strong></td><td class="align-right">564</td><td class="align-right"><strong>43.4</strong></td><td class="align-right"><strong>90.6</strong></td><td class="align-center">93.1 ± 42.3</td><td class="align-right">137.8</td><td class="align-right">161.5</td><td class="align-right">45.4%</td><td class="align-right">45.9</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>groundhog-1</code></strong></td><td class="align-right">403</td><td class="align-right">85.8</td><td class="align-right">93.4</td><td class="align-center">96.9 ± 11.7</td><td class="align-right">109.4</td><td class="align-right">118.4</td><td class="align-right">12.1%</td><td class="align-right">9.3</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>joey-1</code></strong></td><td class="align-right">402</td><td class="align-right">92.4</td><td class="align-right">95.4</td><td class="align-center">96.3 ± 3.5</td><td class="align-right"><strong>99.8</strong></td><td class="align-right"><strong>102.8</strong></td><td class="align-right"><strong>3.7%</strong></td><td class="align-right"><strong>1.9</strong></td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>elephant-1</code></strong></td><td class="align-right">402</td><td class="align-right">94.3</td><td class="align-right">103.5</td><td class="align-center">121.0 ± 46.3</td><td class="align-right">164.2</td><td class="align-right">214.4</td><td class="align-right">38.3%</td><td class="align-right">14.5</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>bison-1</code></strong></td><td class="align-right">403</td><td class="align-right">109.0</td><td class="align-right">114.0</td><td class="align-center">145.3 ± 69.4</td><td class="align-right">212.3</td><td class="align-right">285.2</td><td class="align-right">47.8%</td><td class="align-right">22.6</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>mammoth-1</code></strong></td><td class="align-right">402</td><td class="align-right">111.0</td><td class="align-right">139.6</td><td class="align-center">160.4 ± 55.2</td><td class="align-right">228.4</td><td class="align-right">246.0</td><td class="align-right">34.4%</td><td class="align-right">73.3</td></tr>
+        <tr><td class="align-left"><strong>Gemini · <code>gemini-decision-2</code></strong></td><td class="align-right">372</td><td class="align-right">145.3</td><td class="align-right">190.4</td><td class="align-center">184.4 ± 32.9</td><td class="align-right">216.9</td><td class="align-right">225.9</td><td class="align-right">17.8%</td><td class="align-right">49.7</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clef-flash</code></strong></td><td class="align-right">514</td><td class="align-right">142.6</td><td class="align-right">225.4</td><td class="align-center">243.1 ± 108.8</td><td class="align-right">355.0</td><td class="align-right">434.2</td><td class="align-right">44.8%</td><td class="align-right">110.3</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clef-2</code></strong></td><td class="align-right">514</td><td class="align-right">128.7</td><td class="align-right">228.7</td><td class="align-center">222.3 ± 62.5</td><td class="align-right">284.6</td><td class="align-right">289.9</td><td class="align-right">28.1%</td><td class="align-right">86.6</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clairic-flash</code></strong> <em>(ext)</em></td><td class="align-right">590</td><td class="align-right">290.3</td><td class="align-right">318.0</td><td class="align-center">346.3 ± 63.4</td><td class="align-right">426.7</td><td class="align-right">428.6</td><td class="align-right">18.3%</td><td class="align-right">98.6</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clairic</code></strong> <em>(ext)</em></td><td class="align-right">575</td><td class="align-right">514.9</td><td class="align-right">603.2</td><td class="align-center">618.9 ± 99.7</td><td class="align-right">728.0</td><td class="align-right">760.0</td><td class="align-right">16.1%</td><td class="align-right">146.6</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3 id="b-medium-context-n-6-unique-uncached-dossiers-per-model">B. Medium Context (<code>n = 6</code> unique uncached dossiers per model)</h3>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider · Model</th><th class="align-right">Avg In Tok</th><th class="align-right">Min (ms)</th><th class="align-right">p50 (ms)</th><th class="align-center">Mean ± SD (ms)</th><th class="align-right">p90 (ms)</th><th class="align-right">Max (ms)</th><th class="align-right">CV</th><th class="align-right">IQR (ms)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Jev · <code>jev-1.16</code></strong></td><td class="align-right">3,142</td><td class="align-right"><strong>75.1</strong></td><td class="align-right"><strong>87.3</strong></td><td class="align-center"><strong>88.7 ± 11.7</strong></td><td class="align-right"><strong>102.2</strong></td><td class="align-right"><strong>103.0</strong></td><td class="align-right">13.2%</td><td class="align-right">19.2</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>groundhog-1</code></strong></td><td class="align-right">3,073</td><td class="align-right">122.5</td><td class="align-right">127.8</td><td class="align-center">130.1 ± 8.3</td><td class="align-right">139.9</td><td class="align-right">143.4</td><td class="align-right"><strong>6.4%</strong></td><td class="align-right">11.3</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>joey-1</code></strong></td><td class="align-right">2,957</td><td class="align-right">105.3</td><td class="align-right">135.8</td><td class="align-center">152.6 ± 51.3</td><td class="align-right">209.0</td><td class="align-right">247.7</td><td class="align-right">33.6%</td><td class="align-right">37.7</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>elephant-1</code></strong></td><td class="align-right">2,957</td><td class="align-right">139.6</td><td class="align-right">147.2</td><td class="align-center">157.1 ± 28.1</td><td class="align-right">183.9</td><td class="align-right">213.6</td><td class="align-right">17.9%</td><td class="align-right"><strong>9.8</strong></td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>bison-1</code></strong></td><td class="align-right">3,073</td><td class="align-right">156.6</td><td class="align-right">175.5</td><td class="align-center">190.6 ± 50.2</td><td class="align-right">238.2</td><td class="align-right">290.4</td><td class="align-right">26.3%</td><td class="align-right">22.1</td></tr>
+        <tr><td class="align-left"><strong>Baseten · <code>mammoth-1</code></strong></td><td class="align-right">2,957</td><td class="align-right">175.7</td><td class="align-right">192.7</td><td class="align-center">209.2 ± 40.8</td><td class="align-right">253.0</td><td class="align-right">287.4</td><td class="align-right">19.5%</td><td class="align-right">23.3</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clef-2</code></strong></td><td class="align-right">3,069</td><td class="align-right">206.0</td><td class="align-right">224.7</td><td class="align-center">252.8 ± 58.1</td><td class="align-right">320.9</td><td class="align-right">358.1</td><td class="align-right">23.0%</td><td class="align-right">49.1</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clef-flash</code></strong></td><td class="align-right">3,069</td><td class="align-right">226.1</td><td class="align-right">264.9</td><td class="align-center">309.9 ± 129.9</td><td class="align-right">437.2</td><td class="align-right">568.3</td><td class="align-right">41.9%</td><td class="align-right">60.2</td></tr>
+        <tr><td class="align-left"><strong>Gemini · <code>gemini-decision-2</code></strong></td><td class="align-right">3,022</td><td class="align-right">163.6</td><td class="align-right">284.2</td><td class="align-center">342.0 ± 216.8</td><td class="align-right">562.2</td><td class="align-right">759.6</td><td class="align-right">63.4%</td><td class="align-right">131.8</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clairic-flash</code></strong> <em>(ext)</em></td><td class="align-right">8,255</td><td class="align-right">443.9</td><td class="align-right">470.2</td><td class="align-center">503.9 ± 90.7</td><td class="align-right">597.2</td><td class="align-right">681.0</td><td class="align-right">18.0%</td><td class="align-right">57.9</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare · <code>clairic</code></strong> <em>(ext)</em></td><td class="align-right">8,240</td><td class="align-right">945.9</td><td class="align-right">1,046.5</td><td class="align-center">2,115.0 ± 2,674.1</td><td class="align-right">4,345.5</td><td class="align-right">7,571.8</td><td class="align-right">126.4%</td><td class="align-right">137.1</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<hr>
+
+<h2 id="3-baseten-server-container-latency-decomposition">3. Baseten Server &amp; Container Latency Decomposition</h2>
+
+<p>Baseten returns per-request server timestamps (<code>x-baseten-sent-at - x-baseten-received-at</code> = <strong>Server Total</strong>) and GPU execution time (<code>x-baseten-container-duration-minimum-ms</code> = <strong>Container</strong>), letting us separate GPU compute from gateway routing and client RTT:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Baseten Model</th><th class="align-left">Arch</th><th class="align-center">Tiny: Container / Server / E2E p50</th><th class="align-center">Medium: Container / Server / E2E p50</th><th class="align-right">Δ Container (Tiny→Med)</th><th class="align-center">Server CV (Tiny / Med)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong><code>groundhog-1</code></strong></td><td class="align-left">Gemma 4 26B-A4B MoE</td><td class="align-center"><strong>14.0</strong> / <strong>65.5</strong> / <strong>93.4 ms</strong></td><td class="align-center">39.5 / 93.0 / <strong>127.8 ms</strong></td><td class="align-right">+25.5 ms</td><td class="align-center">3.5% / 4.3%</td></tr>
+        <tr><td class="align-left"><strong><code>joey-1</code></strong></td><td class="align-left">Qwen3.5 2B</td><td class="align-center">17.5 / 68.0 / 95.4 ms</td><td class="align-center"><strong>32.0</strong> / <strong>84.0</strong> / 135.8 ms</td><td class="align-right"><strong>+14.5 ms</strong></td><td class="align-center">3.3% / 4.6%</td></tr>
+        <tr><td class="align-left"><strong><code>elephant-1</code></strong></td><td class="align-left">Qwen3.5 9B</td><td class="align-center">21.5 / 69.5 / 103.5 ms</td><td class="align-center">65.0 / 114.5 / 147.2 ms</td><td class="align-right">+43.5 ms</td><td class="align-center">21.4% / <strong>1.3%</strong></td></tr>
+        <tr><td class="align-left"><strong><code>bison-1</code></strong></td><td class="align-left">Gemma 4 31B</td><td class="align-center">28.5 / 81.5 / 114.0 ms</td><td class="align-center">79.0 / 134.0 / 175.5 ms</td><td class="align-right">+50.5 ms</td><td class="align-center">14.1% / 6.2%</td></tr>
+        <tr><td class="align-left"><strong><code>mammoth-1</code></strong></td><td class="align-left">Qwen3.5 27B</td><td class="align-center">23.0 / 84.5 / 139.6 ms</td><td class="align-center">96.5 / 155.5 / 192.7 ms</td><td class="align-right">+73.5 ms</td><td class="align-center">49.8% / 24.3%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p><em>Key takeaway:</em> Actual GPU prefill on Baseten takes only <strong>14–29 ms</strong> on tiny inputs and <strong>32–97 ms</strong> on ~3k-token inputs (<code>groundhog-1</code> ran at <strong>14 ms</strong> on every single tiny trial with <code>0.0%</code> container CV). The remaining <strong>~50–55 ms</strong> inside <code>srv_ms</code> is Baseten's control-plane/gateway overhead, plus <strong>~28–40 ms</strong> of client network RTT. That's also why <code>joey-1</code> (32 ms GPU) and <code>groundhog-1</code> (39.5 ms GPU) end up nearly tied end-to-end despite a 13× difference in total parameters.</p>
+
+<hr>
+
+<h2 id="4-variance-reliability-gotchas">4. Variance, Reliability &amp; Gotchas</h2>
+
+<ol>
+  <li>
+    <p><strong>Jev (<code>jev-1.16.0</code>) — Sub-100 ms standout with flat scaling:</strong></p>
+    <ul>
+  <li>Fastest model in the suite across both tiny (<strong>90.6 ms</strong> p50, hitting <strong>43.4 ms</strong> min) and medium (<strong>87.3 ms</strong> p50, <strong>75.1–103.0 ms</strong> min–max, <strong>13.2% CV</strong>).</li>
+  <li><strong>API model-ID gotcha:</strong> Sending <code>&quot;model&quot;: &quot;jev-1.16&quot;</code> returns HTTP 400 (<code>Unknown model</code>), and <code>&quot;model&quot;: &quot;jev-latest&quot;</code> currently routes to <strong><code>jev-1.14.0</code></strong>; you must specify <strong><code>jev-1.16.0</code></strong> explicitly to benchmark Jev 1.16.</li>
+  <li><code>jev-1.16.0</code> reports <code>output_tokens: 81–83</code> in <code>usage</code> (for the structured JSON response), though TypeSafe only bills input tokens ($0.042/1M).</li>
+</ul>
+  </li>
+  <li>
+    <p><strong>Baseten — Best scaling transparency &amp; Gemma 4 superiority over Qwen 3.5:</strong></p>
+    <ul>
+  <li>Within Baseten's own catalog, both Gemma 4 models outperformed their Qwen 3.5 size-class counterparts: <strong><code>groundhog-1</code></strong> (26B-A4B MoE) beat both <code>elephant-1</code> (9B) and <code>joey-1</code> (2B) at median latency, and <strong><code>bison-1</code></strong> (31B, 135k ctx) beat <code>mammoth-1</code> (27B, 16k ctx) by <strong>25.6 ms</strong> on tiny and <strong>17.2 ms</strong> on medium.</li>
+  <li><strong>Cold-start vs. warm behavior:</strong> During initial pre-benchmark probing, a cold <code>elephant-1</code> replica took ~1.9 s once before settling into <strong>~100–150 ms</strong> warm. In our warm-connection benchmark (<code>reused=1</code>), all 5 Baseten models stayed under 291 ms max with zero 429s.</li>
+  <li><strong>Rate limits observed from live headers:</strong> <code>joey-1</code> (500 RPM / 1M TPM), <code>elephant-1</code> (600 RPM / 2M TPM), <code>groundhog-1</code> &amp; <code>bison-1</code> (120 RPM / 500k TPM), <code>mammoth-1</code> (200 RPM / <strong>100k TPM</strong> — tightest TPM bucket to watch under heavy concurrency).</li>
+</ul>
+  </li>
+  <li>
+    <p><strong>Cloudflare Workers AI (<code>clef-2</code>, <code>clef-flash</code>, <code>clairic</code>, <code>clairic-flash</code>):</strong></p>
+    <ul>
+  <li><strong><code>clef-2</code> vs. <code>clef-flash</code>:</strong> <code>clef-2</code> delivered remarkably flat scaling (<strong>228.7 ms</strong> tiny → <strong>224.7 ms</strong> medium, 23% CV). Surprisingly, the smaller 9B <code>clef-flash</code> was no faster (<strong>225.4 ms</strong> tiny → <strong>264.9 ms</strong> medium) and noisier (42–45% CV, peaking at 568 ms), though it costs <strong>6.3× less</strong> ($0.038 vs $0.240/1M).</li>
+  <li><strong>Why Clairic is slower—and watch its billed token count:</strong> Unlike single-pass decision models, <code>clairic</code> and <code>clairic-flash</code> ran <strong>13 internal decoding passes</strong> (<code>output_tok: 28–30</code>) to extract our 3 typed fields (<code>text</code>, <code>date</code>, <code>number</code>). More importantly, on the exact same medium dossier (~3,069 tokens on <code>clef-2</code>), Clairic reported <strong><code>~8,240–8,255</code> billed <code>input_tokens</code></strong> (~2.7× higher across 3 extracted fields). <code>clairic-flash</code> stayed fast and predictable (<strong>318 / 470 ms</strong>, 18% CV), whereas <code>clairic</code> (27B) clustered at <strong>946–1,119 ms</strong> on 5 of 6 medium runs but hit one <strong>7,571.8 ms</strong> tail spike on run 2.</li>
+  <li><strong>Schema note:</strong> Clairic takes <code>fields</code> (not <code>questions</code>) and rejects <code>options</code> on <code>enum</code> fields (<code>enum</code> uses an <code>&quot;enum&quot;: [...]</code> array; our benchmark used <code>text</code>, <code>date</code>, and <code>number</code>).</li>
+  <li><strong>Quota impact:</strong> The entire 52-request Cloudflare run consumed only <strong>~2,207 Neurons</strong> (~22% of the 10,000/day Workers Free allocation), with zero 429s (default limit is 500 RPM for System One models).</li>
+</ul>
+  </li>
+  <li>
+    <p><strong>Google Gemini (<code>gemini-decision-2</code>):</strong></p>
+    <ul>
+  <li>Clean, consistent tiny-context latency (<strong>190.4 ms</strong> p50, <strong>145.3–225.9 ms</strong>, <strong>17.8% CV</strong>), ahead of both Cloudflare Clef models.</li>
+  <li>Medium context (~3,022 input tokens) climbed to <strong>284.2 ms</strong> p50 with wide variance (<strong>163.6–759.6 ms</strong>, <strong>63.4% CV</strong>) driven by a single 759.6 ms outlier on run 12 (the other 5 runs ranged 163.6–364.7 ms).</li>
+  <li><strong>Connection keep-alive sensitivity:</strong> Across all providers, cold TCP+TLS handshakes added ~80–160 ms on first-shot probes (<code>probe</code> rows with <code>reused=0</code>); using persistent keep-alive connections (<code>reused=1</code> on all 132 measured trials) eliminated artificial TLS penalties on slower-paced endpoints like Gemini.</li>
+</ul>
+  </li>
+</ol>
+
+<hr>
+
+<h2 id="5-accumulated-spending-log-txt-row-1">5. Accumulated Spending (<code>log.txt</code> Row 1)</h2>
+
+<p>All <strong>143 requests</strong> (11 warmup probes + 132 measured trials; <strong>143 / 143 HTTP 200</strong>, zero retries) are logged append-only in <a href="./log.txt"><code>log.txt</code></a>:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th class="align-left">Provider</th><th class="align-left">Model</th><th class="align-left">Task</th><th class="align-right">Successful / Total Reqs</th><th class="align-right">Total Input Tokens</th><th class="align-center">Price (In / 1M)</th><th class="align-right">Estimated Spend (USD)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td class="align-left"><strong>Jev</strong></td><td class="align-left"><code>jev-1.16</code> (<code>jev-1.16.0</code>)</td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">22,769</td><td class="align-center">$0.042</td><td class="align-right">$0.000956</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>joey-1</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">20,521</td><td class="align-center">$0.010</td><td class="align-right">$0.000206</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>elephant-1</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">20,520</td><td class="align-center">$0.035</td><td class="align-right">$0.000719</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>groundhog-1</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">21,224</td><td class="align-center">$0.035</td><td class="align-right">$0.000742</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>mammoth-1</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">20,522</td><td class="align-center">$0.100</td><td class="align-right">$0.002051</td></tr>
+        <tr><td class="align-left"><strong>Baseten</strong></td><td class="align-left"><code>bison-1</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">21,224</td><td class="align-center">$0.100</td><td class="align-right">$0.002123</td></tr>
+        <tr><td class="align-left"><strong>Gemini</strong></td><td class="align-left"><code>gemini-decision-2</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">20,710</td><td class="align-center">$0.100</td><td class="align-right">$0.002073</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clef-2</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">21,978</td><td class="align-center">$0.240</td><td class="align-right">$0.005275</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clef-flash</code></td><td class="align-left">Decision</td><td class="align-right">13 / 13</td><td class="align-right">21,974</td><td class="align-center">$0.038</td><td class="align-right">$0.000835</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clairic-flash</code></td><td class="align-left">Extraction</td><td class="align-right">13 / 13</td><td class="align-right">53,571</td><td class="align-center">$0.100</td><td class="align-right">$0.005357</td></tr>
+        <tr><td class="align-left"><strong>Cloudflare</strong></td><td class="align-left"><code>clairic</code></td><td class="align-left">Extraction</td><td class="align-right">13 / 13</td><td class="align-right">53,373</td><td class="align-center">$0.240</td><td class="align-right">$0.012808</td></tr>
+        <tr><td class="align-left"><strong>Total</strong></td><td class="align-left"><strong>All 4 Providers / 11 Models</strong></td><td class="align-left">—</td><td class="align-right"><strong>143 / 143</strong></td><td class="align-right"><strong>318,386</strong></td><td class="align-center">—</td><td class="align-right"><strong>$0.033145</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p><em>(Baseten costs use live <code>/v1/models</code> pricing; Gemini, Jev, and Cloudflare costs use published per-1M-input-token rates—output tokens are billed at $0 across all 11 models. Cloudflare usage corresponds to ~2,207 Neurons total.)</em></p>
+  </main>
+</body>
+</html>
